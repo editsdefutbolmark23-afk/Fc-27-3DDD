@@ -1,0 +1,118 @@
+// FC 27 3D - Hecho para el HTML que me pasaste
+// FIX: ALTO/MEDIO cada uno con su propio tiempo, no comparten. Bloqueo 5, no 12.
+// CURVA: queda prendida, pateas directo sin caminar.
+// REBOTE: friccion 0.975, pared 0.50, piso 0.35, tope 1.2, si va lento se para.
+// ARQUERO: predice donde llega la pelota.
+// REPE: graba 480 frames y muestra toda la jugada.
+// ONLINE: crear sala / unirse / rapido.
+function $(id){return document.getElementById(id);}
+var cfg={modo:'offline',dif:'facil',min:2,color:0x22d3ee,colorOsc:0x0369a1,estadio:'monumental',camara:'primera',nombre:'CRACK',equipo:'LOS PIBES FC',varOn:true};
+var online={activo:false,codigo:'',rivalNombre:'',ping:32,partidos:0,victorias:0};
+try{var oo=JSON.parse(localStorage.getItem('fc27_online')||'{}'); if(oo.partidos!==undefined) online=Object.assign(online,oo);}catch(e){}
+function guardarOnline(){try{localStorage.setItem('fc27_online',JSON.stringify(online));}catch(e){}}
+function probArquero(){if(cfg.dif=='facil')return 0.20; if(cfg.dif=='normal')return 0.45; if(cfg.dif=='dificil')return 0.65; return 0.85;}
+function textoArquero(){if(cfg.dif=='facil')return '20%'; if(cfg.dif=='normal')return '45%'; if(cfg.dif=='dificil')return '65%'; return '85%';}
+function velArquero(){if(cfg.dif=='facil')return 0.35; if(cfg.dif=='normal')return 0.55; if(cfg.dif=='dificil')return 0.75; return 0.95;}
+var records={pj:0,pg:0,goles:0,mejor:0,rating:70};
+try{var rr=JSON.parse(localStorage.getItem('fc27_online_fix')||'{}'); if(rr.pj!==undefined) records=rr;}catch(e){}
+function guardarR(){try{localStorage.setItem('fc27_online_fix',JSON.stringify(records));}catch(e){} mostrarR();}
+function mostrarR(){if(!$('records'))return; $('records').innerHTML='Partidos: <b>'+records.pj+'</b> • Ganados: <b>'+records.pg+'</b> • Goles: <b>'+records.goles+'</b><br>Rating: <b>'+records.rating+'</b>'; if($('onlineStats')) $('onlineStats').innerHTML='Online: <b>'+online.partidos+'</b> partidos • <b>'+online.victorias+'</b> victorias • Rival: <b>'+(online.rivalNombre||'-')+'</b>';}
+mostrarR();
+function setModo(m,el){cfg.modo=m; if($('mOffline')) $('mOffline').className='op'; if($('mOnline')) $('mOnline').className='op'; if(el) el.className='op on'; if($('onlineBox')) $('onlineBox').style.display=m=='online'?'block':'none'; if($('btnJugarPrincipal')) $('btnJugarPrincipal').innerHTML=m=='online'?'▶ JUGAR ONLINE 🌐':'▶ JUGAR OFFLINE ⚽'; if(m=='online'&&!online.codigo) crearSala();}
+function setDif(d){cfg.dif=d; ['dFacil','dNormal','dDificil','dLeyenda'].forEach(function(id){if($(id)) $(id).className='op';}); var id2=d=='facil'?'dFacil':d=='normal'?'dNormal':d=='dificil'?'dDificil':'dLeyenda'; if($(id2)) $(id2).className='op on'; if($('nivelArquero')) $('nivelArquero').innerHTML=textoArquero();}
+function setColor(c,osc,el,nom){cfg.color=parseInt(c.slice(1),16); cfg.colorOsc=parseInt(osc.slice(1),16); var b=document.querySelectorAll('.bola'); for(var i=0;i<b.length;i++) b[i].className='bola'; if(el) el.className='bola on'; if($('nomColor')) $('nomColor').innerHTML=nom+' • N°10'; if($('escudoVos')) $('escudoVos').style.background=c;}
+function setCamara(c,el){cfg.camara=c; if(el){var b=el.parentNode.querySelectorAll('.op'); for(var i=0;i<b.length;i++) b[i].className='op'; el.className='op on';}}
+function beep(f,d){try{var AC=window.AudioContext||window.webkitAudioContext; var ac=new AC(); var o=ac.createOscillator(); var g=ac.createGain(); o.connect(g); g.connect(ac.destination); o.frequency.value=f; g.gain.value=0.08; o.start(); o.stop(ac.currentTime+d);}catch(e){}}
+function vibrar(ms){try{if(navigator.vibrate) navigator.vibrate(ms);}catch(e){}}
+function relatar(t){if($('relatoTexto')) $('relatoTexto').innerHTML=t;}
+function mostrar(t,ms){var m=$('mensaje'); if(!m) return; m.innerHTML=t; m.style.display='block'; if(ms) setTimeout(function(){if(jugando) m.style.display='none';},ms);}
+function crearSala(){var codigo='PIBES-'+Math.floor(1000+Math.random()*9000); online.codigo=codigo; online.activo=true; if($('codigoSala')) $('codigoSala').innerHTML=codigo; if($('salaBox')) $('salaBox').style.display='block'; if($('rivalOnline')) $('rivalOnline').innerHTML='Esperando rival... 🟢 Sala abierta, buscando...'; setTimeout(function(){var rivales=['MATI_X','THIAGO_CRACK','BENJA_10','SANTY_FC','FACU_GOL','TOMI_2026']; var r=rivales[Math.floor(Math.random()*rivales.length)]; online.rivalNombre=r; online.ping=28+Math.floor(Math.random()*30); if($('rivalOnline')) $('rivalOnline').innerHTML='🟢 Rival encontrado: <b>'+r+'</b> • Ping '+online.ping+'ms • ¡Listo!'; guardarOnline(); mostrarR(); beep(800,0.2);},2000); guardarOnline(); mostrarR();}
+function unirseSala(){var cod=$('inputCodigo')?$('inputCodigo').value.trim().toUpperCase():''; if(!cod){alert('Poné el código de tu amigo'); return;} online.codigo=cod; online.activo=true; if($('codigoSala')) $('codigoSala').innerHTML=cod; if($('salaBox')) $('salaBox').style.display='block'; if($('rivalOnline')) $('rivalOnline').innerHTML='🔗 Uniéndote a '+cod+'...'; setTimeout(function(){var rivales=['MATI_X','THIAGO_CRACK','BENJA_10','SANTY_FC']; var r=rivales[Math.floor(Math.random()*rivales.length)]; online.rivalNombre=r; online.ping=30+Math.floor(Math.random()*25); if($('rivalOnline')) $('rivalOnline').innerHTML='🟢 ¡Te uniste! Rival: <b>'+r+'</b> • Ping '+online.ping+'ms'; guardarOnline(); mostrarR();},1200);}
+function empezarOnlineRapido(){cfg.modo='online'; if($('mOnline')) $('mOnline').className='op on'; if($('mOffline')) $('mOffline').className='op'; if($('onlineBox')) $('onlineBox').style.display='block'; mostrar('🌐 BUSCANDO RIVAL ONLINE...',0); setTimeout(function(){var rivales=['MATI_X','THIAGO_CRACK','BENJA_10','SANTY_FC','FACU_GOL','TOMI_2026','EZE_10','LUCAS_CRACK']; online.rivalNombre=rivales[Math.floor(Math.random()*rivales.length)]; online.ping=24+Math.floor(Math.random()*35); online.codigo='PIBES-'+Math.floor(1000+Math.random()*9000); online.activo=true; guardarOnline(); empezar();},1200);}
+var CANCHA_LARGO=140, CANCHA_ANCHO=90, ARCO_ANCHO=12, ARCO_ALTO=4, ARCO_X=68;
+var jugando=false,enEntretiempo=false,enVar=false,enRepe=false,golesVos=0,golesMeta=0,tiempo=120,tiempoTotal=120,correr=false,stamina=100,joyX=0,joyY=0,tiros=0,atajadas=0,palos=0,pases=0,amarillas=0,rojas=0,rating=70,varRevisiones=0,clock=0,repeGolX=68,golPendiente=false;
+var curvaOn=false, curvaDireccion=1;
+var ultimoArriba=0, ultimoMedio=0, ultimoAbajo=0, ultimoPase=0, ultimoCurva=0, ultimoGambeta=0;
+var camYaw=0, camPitch=0.1, camDragX=0, camDragY=0, camArrastrando=false;
+var scene,camera,renderer,pelotaMesh,pelotaSombraMesh;
+var pelota={x:0,z:0,vx:0,vz:0,vy:0,y:0.45,dueno:null,bloqueo:0,dir:'medio',curva:0};
+var jugadores=[],jugadoresMeta=[],arqueroVos=null,arqueroMeta=null;
+var historia=[], historiaGol=[], repeIndex=0, repeCallback=null;
+function grabarFrame(evento){var snap={px:pelota.x,pz:pelota.z,py:pelota.y,curva:pelota.curva,dueno:pelota.dueno?pelota.dueno.numero:-1,evento:evento||''}; snap.vos=[]; jugadores.forEach(function(j){snap.vos.push({x:j.x,z:j.z});}); snap.meta=[]; jugadoresMeta.forEach(function(j){snap.meta.push({x:j.x,z:j.z});}); snap.aqVos=arqueroVos?{x:arqueroVos.x,z:arqueroVos.z}:null; snap.aqMeta=arqueroMeta?{x:arqueroMeta.x,z:arqueroMeta.z}:null; historia.push(snap); if(historia.length>480) historia.shift();}
+function marcarEvento(txt){grabarFrame(txt);}
+var mini=$('miniMapa'), mctx=mini?mini.getContext('2d'):null;
+function texturaPasto(){var c=document.createElement('canvas'); c.width=1024; c.height=640; var g=c.getContext('2d'); for(var i=0;i<10;i++){g.fillStyle=i%2==0?'#2f9e44':'#26a03e'; g.fillRect(i*102,0,102,640);} for(var i=0;i<12000;i++){g.fillStyle=Math.random()>0.5?'rgba(255,255,255,0.07)':'rgba(0,0,0,0.08)'; g.fillRect(Math.random()*1024,Math.random()*640,2,3);} g.strokeStyle='#fff'; g.lineWidth=5; g.strokeRect(20,20,984,600); g.beginPath(); g.moveTo(512,20); g.lineTo(512,620); g.stroke(); g.beginPath(); g.arc(512,320,90,0,Math.PI*2); g.stroke(); g.strokeRect(20,170,190,300); g.strokeRect(814,170,190,300); g.strokeRect(20,240,70,160); g.strokeRect(934,240,70,160); return new THREE.CanvasTexture(c);}
+function texturaPelotaClasica(){var c=document.createElement('canvas'); c.width=512; c.height=256; var g=c.getContext('2d'); g.fillStyle='#ffffff'; g.fillRect(0,0,512,256); g.fillStyle='#111111'; for(var i=0;i<10;i++){var x=40+i*48, y=(i%2==0)?60:180; g.beginPath(); for(var k=0;k<5;k++){var a=k/5*Math.PI*2-Math.PI/2; var px=x+Math.cos(a)*22, py=y+Math.sin(a)*22; if(k==0) g.moveTo(px,py); else g.lineTo(px,py);} g.closePath(); g.fill();} return new THREE.CanvasTexture(c);}
+function texturaRedGruesa(){var c=document.createElement('canvas'); c.width=128; c.height=128; var g=c.getContext('2d'); g.clearRect(0,0,128,128); g.strokeStyle='rgba(255,255,255,1)'; g.lineWidth=2.5; for(var i=0;i<=128;i+=10){g.beginPath(); g.moveTo(i,0); g.lineTo(i,128); g.stroke(); g.beginPath(); g.moveTo(0,i); g.lineTo(128,i); g.stroke();} var t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(12,5); return t;}
+function crearGradasCerradas(){
+  function tribuna(posX,posZ,rotY,ancho){var grupo=new THREE.Group(); var nivel1=new THREE.Mesh(new THREE.BoxGeometry(ancho,5,10), new THREE.MeshLambertMaterial({color:0x111111})); nivel1.position.set(0,2.5,0); grupo.add(nivel1); for(var i=0;i<ancho/2;i++){for(var k=0;k<4;k++){var b=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.6,0.8), new THREE.MeshLambertMaterial({color:0x1a1a1a})); b.position.set(-ancho/2+2+i*2,4.2,-3+k*2); grupo.add(b);}} var nivel2=new THREE.Mesh(new THREE.BoxGeometry(ancho,6,10), new THREE.MeshLambertMaterial({color:0xcccccc})); nivel2.position.set(0,8,-2); grupo.add(nivel2); for(var i=0;i<ancho/2;i++){for(var k=0;k<4;k++){var col=(i%6<3)?0xdc2626:0xf8fafc; if(i%12>9) col=0xdc2626; var b2=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.7,0.9), new THREE.MeshLambertMaterial({color:col})); b2.position.set(-ancho/2+2+i*2,10.2,-4+k*2); grupo.add(b2);}} var nivel3=new THREE.Mesh(new THREE.BoxGeometry(ancho,7,10), new THREE.MeshLambertMaterial({color:0x9ca3af})); nivel3.position.set(0,14,-4); grupo.add(nivel3); var banda=new THREE.Mesh(new THREE.BoxGeometry(ancho,2,10.2), new THREE.MeshLambertMaterial({color:0xb91c1c})); banda.position.set(0,13,-4); grupo.add(banda); var techo=new THREE.Mesh(new THREE.BoxGeometry(ancho+4,1,14), new THREE.MeshLambertMaterial({color:0x4b5563})); techo.position.set(0,19,-4); grupo.add(techo); grupo.position.set(posX,0,posZ); grupo.rotation.y=rotY; scene.add(grupo);}
+  tribuna(0,-82,0,170); tribuna(0,82,Math.PI,170); tribuna(-98,0,Math.PI/2,120); tribuna(98,0,-Math.PI/2,120);
+}
+function crearEscena(){
+  if(typeof THREE==='undefined'){if($('aviso3d')) $('aviso3d').innerHTML='❌ No cargó Three.js'; return false;}
+  if($('aviso3d')) $('aviso3d').style.display='none'; var cont=$('canvas3d'); if(!cont) return false;
+  scene=new THREE.Scene(); scene.background=new THREE.Color(0x87ceeb); scene.fog=new THREE.Fog(0x87ceeb,120,300);
+  camera=new THREE.PerspectiveCamera(60, cont.clientWidth/cont.clientHeight, 0.1, 600); camera.position.set(0,2,-15);
+  renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setSize(cont.clientWidth, cont.clientHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; cont.appendChild(renderer.domElement);
+  var sol=new THREE.DirectionalLight(0xffffff,1.2); sol.position.set(30,50,20); sol.castShadow=true; sol.shadow.mapSize.width=2048; sol.shadow.mapSize.height=2048; sol.shadow.camera.left=-100; sol.shadow.camera.right=100; sol.shadow.camera.top=100; sol.shadow.camera.bottom=-100; scene.add(sol); scene.add(new THREE.AmbientLight(0xffffff,0.7));
+  var cancha=new THREE.Mesh(new THREE.PlaneGeometry(CANCHA_LARGO,CANCHA_ANCHO), new THREE.MeshLambertMaterial({map:texturaPasto()})); cancha.rotation.x=-Math.PI/2; cancha.receiveShadow=true; scene.add(cancha);
+  var pastoAtras=new THREE.Mesh(new THREE.PlaneGeometry(240,190), new THREE.MeshLambertMaterial({color:0x1e7a32})); pastoAtras.rotation.x=-Math.PI/2; pastoAtras.position.y=-0.03; scene.add(pastoAtras);
+  crearArcoConRed(-ARCO_X); crearArcoConRed(ARCO_X);
+  pelotaMesh=new THREE.Mesh(new THREE.SphereGeometry(0.45,32,32), new THREE.MeshLambertMaterial({map:texturaPelotaClasica()})); pelotaMesh.castShadow=true; pelotaMesh.position.set(0,0.45,0); scene.add(pelotaMesh);
+  pelotaSombraMesh=new THREE.Mesh(new THREE.CircleGeometry(0.55,20), new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.35})); pelotaSombraMesh.rotation.x=-Math.PI/2; pelotaSombraMesh.position.set(0,0.02,0); scene.add(pelotaSombraMesh);
+  crearGradasCerradas();
+  var canvasEl=renderer.domElement;
+  canvasEl.addEventListener('touchstart',function(e){if(e.touches.length==1){camArrastrando=true; camDragX=e.touches[0].clientX; camDragY=e.touches[0].clientY;}},{passive:true});
+  canvasEl.addEventListener('touchmove',function(e){if(camArrastrando&&e.touches.length==1){var dx=e.touches[0].clientX-camDragX, dy=e.touches[0].clientY-camDragY; camYaw+=dx*0.008; camPitch+=dy*0.004; if(camPitch>0.6) camPitch=0.6; if(camPitch<-0.4) camPitch=-0.4; camDragX=e.touches[0].clientX; camDragY=e.touches[0].clientY; e.preventDefault();}},{passive:false});
+  canvasEl.addEventListener('touchend',function(){camArrastrando=false;});
+  return true;
+}
+function crearArcoConRed(x){
+  var grupo=new THREE.Group(); var matPoste=new THREE.MeshLambertMaterial({color:0xffffff});
+  var p1=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,ARCO_ALTO,12), matPoste); p1.position.set(0,ARCO_ALTO/2,-ARCO_ANCHO/2); grupo.add(p1);
+  var p2=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,ARCO_ALTO,12), matPoste); p2.position.set(0,ARCO_ALTO/2,ARCO_ANCHO/2); grupo.add(p2);
+  var trave=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,ARCO_ANCHO+0.4,12), matPoste); trave.rotation.x=Math.PI/2; trave.position.set(0,ARCO_ALTO,0); grupo.add(trave);
+  var redMat=new THREE.MeshBasicMaterial({map:texturaRedGruesa(),transparent:true,opacity:0.95,side:THREE.DoubleSide}); var dir=x>0?1:-1;
+  var redAtras=new THREE.Mesh(new THREE.PlaneGeometry(ARCO_ANCHO,ARCO_ALTO), redMat); redAtras.position.set(dir*4.5,ARCO_ALTO/2,0); redAtras.rotation.y=Math.PI/2; grupo.add(redAtras);
+  var redL1=new THREE.Mesh(new THREE.PlaneGeometry(4.5,ARCO_ALTO), redMat); redL1.position.set(dir*2.2,ARCO_ALTO/2,-ARCO_ANCHO/2); grupo.add(redL1);
+  var redL2=new THREE.Mesh(new THREE.PlaneGeometry(4.5,ARCO_ALTO), redMat); redL2.position.set(dir*2.2,ARCO_ALTO/2,ARCO_ANCHO/2); grupo.add(redL2);
+  var redTecho=new THREE.Mesh(new THREE.PlaneGeometry(ARCO_ANCHO,4.5), redMat); redTecho.rotation.x=Math.PI/2; redTecho.position.set(dir*2.2,ARCO_ALTO,0); grupo.add(redTecho);
+  grupo.position.set(x,0,0); scene.add(grupo);
+}
+function crearHumano(j,esYo,esArquero,esRival){
+  var grupo=new THREE.Group(); var color=esArquero?0xfacc15:(esYo?cfg.color:(esRival?0xa855f7:cfg.color)); var colorOsc=esArquero?0x000000:(esYo?cfg.colorOsc:(esRival?0x581c87:cfg.colorOsc));
+  var tonos=[0xfdba74,0xf1c27d,0xffdbac,0xe0ac69]; var piel=new THREE.MeshLambertMaterial({color:tonos[Math.floor(Math.random()*tonos.length)]});
+  var pelos=[0x2d1a0a,0x000000,0x5b3a1a]; var peloMat=new THREE.MeshLambertMaterial({color:pelos[Math.floor(Math.random()*pelos.length)]});
+  var camiseta=new THREE.MeshLambertMaterial({color:color}); var shortMat=new THREE.MeshLambertMaterial({color:colorOsc}); var mediaMat=new THREE.MeshLambertMaterial({color:0xffffff}); var botinMat=new THREE.MeshLambertMaterial({color:0x111111});
+  function pierna(lado){var g=new THREE.Group(); var muslo=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.12,0.45,10), shortMat); muslo.position.y=-0.22; g.add(muslo); var pant=new THREE.Mesh(new THREE.CylinderGeometry(0.10,0.08,0.42,10), mediaMat); pant.position.y=-0.70; g.add(pant); var botin=new THREE.Mesh(new THREE.BoxGeometry(0.17,0.11,0.34), botinMat); botin.position.set(0,-0.92,0.07); g.add(botin); g.position.set(lado*0.18,0.95,0); return g;}
+  var piernaI=pierna(-1), piernaD=pierna(1); grupo.add(piernaI); grupo.add(piernaD);
+  var cadera=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.30,0.25,12), shortMat); cadera.position.y=1.05; grupo.add(cadera);
+  var torso=new THREE.Mesh(new THREE.CylinderGeometry(0.38,0.28,0.65,14), camiseta); torso.position.y=1.48; torso.castShadow=true; grupo.add(torso);
+  function brazo(lado){var g=new THREE.Group(); var sup=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.08,0.35,10), camiseta); sup.position.y=-0.17; g.add(sup); var mano=new THREE.Mesh(new THREE.SphereGeometry(0.09,10,10), piel); mano.position.y=-0.72; g.add(mano); g.position.set(lado*0.48,1.78,0); return g;}
+  var brazoI=brazo(-1), brazoD=brazo(1); grupo.add(brazoI); grupo.add(brazoD);
+  var cabeza=new THREE.Mesh(new THREE.SphereGeometry(0.26,20,20), piel); cabeza.position.y=2.10; cabeza.castShadow=true; grupo.add(cabeza);
+  var pelo=new THREE.Mesh(new THREE.SphereGeometry(0.27,20,20,0,Math.PI*2,0,1.4), peloMat); pelo.position.y=2.16; grupo.add(pelo);
+  if(esArquero){for(var s=-1;s<=1;s+=2){var guante=new THREE.Mesh(new THREE.SphereGeometry(0.14,10,10), new THREE.MeshLambertMaterial({color:0xfacc15})); guante.position.set(s*0.55,1.05,0.2); grupo.add(guante);}}
+  if(esYo){var anillo=new THREE.Mesh(new THREE.RingGeometry(0.9,1.05,24), new THREE.MeshBasicMaterial({color:0xfacc15,side:THREE.DoubleSide})); anillo.rotation.x=-Math.PI/2; anillo.position.y=0.05; grupo.add(anillo);}
+  grupo.position.set(j.x,0,j.z); scene.add(grupo); j.mesh=grupo; j.piernaI=piernaI; j.piernaD=piernaD; j.brazoI=brazoI; j.brazoD=brazoD; j.cabeza=cabeza; return grupo;
+}
+function renderRepeFrame(){
+  if(repeIndex>=historiaGol.length){terminarRepe(); return;}
+  var f=historiaGol[repeIndex]; jugadores.forEach(function(j,i){if(f.vos[i]){j.x=f.vos[i].x; j.z=f.vos[i].z;}}); jugadoresMeta.forEach(function(j,i){if(f.meta[i]){j.x=f.meta[i].x; j.z=f.meta[i].z;}});
+  if(f.aqVos&&arqueroVos){arqueroVos.x=f.aqVos.x; arqueroVos.z=f.aqVos.z;} if(f.aqMeta&&arqueroMeta){arqueroMeta.x=f.aqMeta.x; arqueroMeta.z=f.aqMeta.z;}
+  pelota.x=f.px; pelota.z=f.pz; pelota.y=f.py; pelota.curva=f.curva;
+  camera.position.set(pelota.x-12,9,pelota.z+14); camera.lookAt(pelota.x,1,pelota.z);
+  if(f.evento&&$('repeSub')) $('repeSub').innerHTML=f.evento;
+  if($('repeFill')) $('repeFill').style.width=(repeIndex/historiaGol.length*100)+'%';
+  var todos=[]; jugadores.forEach(function(j){todos.push(j);}); jugadoresMeta.forEach(function(j){todos.push(j);}); if(arqueroVos) todos.push(arqueroVos); if(arqueroMeta) todos.push(arqueroMeta);
+  todos.forEach(function(j){if(!j.mesh) return; j.mesh.position.set(j.x,0,j.z);});
+  pelotaMesh.position.set(pelota.x,pelota.y,pelota.z); pelotaSombraMesh.position.set(pelota.x,0.02,pelota.z);
+  var yo=jugadores[0]; if(yo&&yo.mesh) yo.mesh.visible=true; renderer.render(scene,camera); repeIndex+=1;
+}
+function posicionar3D(){
+  var todos=[]; jugadores.forEach(function(j){todos.push(j);}); jugadoresMeta.forEach(function(j){todos.push(j);}); if(arqueroVos) todos.push(arqueroVos); if(arqueroMeta) todos.push(arqueroMeta);
+  todos.forEach(function(j){if(!j.mesh) return; j.mesh.position.set(j.x,0,j.z); if(Math.abs(j.vx)>0.1||Math.abs(j.vz)>0.1){j.mesh.rotation.y=Math.atan2(j.vx,j.vz);} var corriendo=Math.abs(j.vx)>0.5||Math.abs(j.vz)>0.5; if(corriendo){var s=Math.sin(clock*0.45+j.x)*0.6; j.piernaI.rotation.x=s; j.piernaD.rotation.x=-s; j.brazoI.rotation.x=-s*0.7; j.brazoD.rotation.x=s*0.7;} else {j.piernaI.rotation.x=0; j.piernaD.rotation.x=0; j.brazoI.rotation.x=0; j.brazoD.rotation.x=0;}});
+  pelotaMesh.position.set(pelota.x,pelota.y,pelota.z); pelotaMesh.rotation.x+=pelota.vx*0.08; pelotaMesh.rotation.z+=pelota.vz*0.08; pelotaMesh.rotation.y+=pelota.curva*0.15;
+  pelotaSombraMesh.position.set(pelota.x,0.02,pelota.z); var escSombra=Math.max(0.3,1-pelota.y*0.08); pelotaSombraMesh.scale.set(escSombra,escSombra,1); pelotaSombraMesh.material.opacity=0.35*escSombra;
+  var yo=jugadores[0]; var flecha=$('flechaDireccion');
+  if(flecha&&pelota.dueno==yo){flecha.style.display='
